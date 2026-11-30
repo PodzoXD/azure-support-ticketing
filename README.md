@@ -18,6 +18,7 @@ with Frappe Helpdesk.
 - Resource group budget with an e-mail alert at 80% of the limit
 - Frappe Helpdesk installed automatically by cloud-init (Docker Compose), reachable on port 8000 only from the admin IP
 - Tags (`projekt`, `srodowisko`, `wlasciciel`) on all resources for cost tracking
+- Azure Monitor metric alert: average CPU above 80% over 5 minutes, e-mail through an action group
   
 > Note: Frappe runs from the upstream development Docker setup (default admin
 > credentials, HTTP only). Proof of concept, not a production deployment.
@@ -93,4 +94,4 @@ Storage. The test ticket was back.
 - [x] Network, NSG, VM and budget as code
 - [x] Frappe Helpdesk in Docker on the VM (cloud-init)
 - [x] Backups with a tested restore
-- [ ] Azure Monitor alerts
+- [x] Azure Monitor alerts

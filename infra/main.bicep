@@ -173,3 +173,47 @@ resource budget 'Microsoft.Consumption/budgets@2026-06-01' = {
     }
   }
 }
+
+resource ag 'Microsoft.Insights/actionGroups@2023-01-01' = {
+  name: 'ag-ticketing'
+  location: 'global'
+  properties:{
+    groupShortName: 'ticketing'
+    enabled: true
+    emailReceivers: [
+      {name: 'admin-email'
+        emailAddress: budgetEmail
+        useCommonAlertSchema: true
+
+      }
+    ]
+  }
+}
+
+resource cpuAlert 'Microsoft.Insights/metricAlerts@2026-01-01' = {
+  name: 'alert-cpu-80'
+  location: 'global'
+  properties:{
+    severity: 2
+    enabled: true
+    scopes: [vm.id]
+    evaluationFrequency: 'PT1M'
+    windowSize: 'PT5M'
+    criteria:{
+      'odata.type': 'Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria'
+      allOf: [
+        {
+          name: 'cpu-over-80'
+          criterionType: 'StaticThresholdCriterion'
+          metricName: 'Percentage CPU'
+          operator: 'GreaterThan'
+          threshold: 80
+          timeAggregation: 'Average'
+        }
+      ]
+    }
+    actions:[{actionGroupId:ag.id}]
+
+  }
+  
+}
