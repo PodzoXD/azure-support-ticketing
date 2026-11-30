@@ -17,6 +17,7 @@ with Frappe Helpdesk.
 - Static public IP and network interface
 - Resource group budget with an e-mail alert at 80% of the limit
 - Frappe Helpdesk installed automatically by cloud-init (Docker Compose), reachable on port 8000 only from the admin IP
+- Tags (`projekt`, `srodowisko`, `wlasciciel`) on all resources for cost tracking
   
 > Note: Frappe runs from the upstream development Docker setup (default admin
 > credentials, HTTP only). Proof of concept, not a production deployment.
