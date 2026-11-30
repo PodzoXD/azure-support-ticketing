@@ -35,12 +35,62 @@ az deployment group create \
                budgetEmail=you@example.com
 ```
 
+Backup storage lives in its own resource group, so it survives deleting the app environment:
+
+```bash
+az group create --name rg-ticketing-backup --location germanywestcentral
+
+az deployment group create \
+  --resource-group rg-ticketing-backup \
+  --template-file infra/storage.bicep
+```
+
 Preview changes first with `az deployment group what-if` (same parameters).
 Clean up: `az group delete --name rg-ticketing-dev --yes`
+
+
+## Backup and restore
+
+Backups of the Frappe site (database, public and private files, site config)
+are stored in Azure Blob Storage, outside the VM and outside its resource group.
+
+**Storage (`infra/storage.bicep`)**
+- StorageV2 account (LRS) in a separate resource group `rg-ticketing-backup`,
+  container `backups` with public access disabled
+- Soft delete for blobs and containers (7 days) and blob versioning, so a deleted
+  or overwritten backup can be recovered
+- Lifecycle management rule: backups move to the Cool tier after 30 days and are
+  deleted after 90 days; previous versions are deleted after 30 days
+
+**Backup**
+1. `bench --site helpdesk.localhost backup --with-files` inside the Frappe container
+2. Upload with AzCopy using a SAS token bound to a stored access policy with
+   write-only permissions (`acw`): the VM can add backups but cannot read, list
+   or delete them. Access can be revoked by changing or deleting the policy,
+   without rotating the account keys.
+
+**Restore**
+1. Separate stored access policy with read and list permissions (`rl`) and a short
+   expiry, deleted after the restore
+2. Download with AzCopy, copy into the container, then
+   `bench --site helpdesk.localhost restore <db.sql.gz> --with-public-files <files.tar> --with-private-files <private-files.tar>`
+
+**Known issue:** the dump contains a `NOTE_VERBOSITY` statement that MariaDB 10.8
+does not recognise (`ERROR 1193`). It only controls warning verbosity, so the line
+is removed before restoring:
+
+```bash
+gunzip -c <db>.sql.gz | sed '/NOTE_VERBOSITY/d' | gzip > fixed-database.sql.gz
+```
+
+**Tested on 30 Nov 2026:** created a test ticket, took a backup, deleted the whole
+`rg-ticketing-dev` resource group, redeployed from scratch and restored from Blob
+Storage. The test ticket was back.
+
 
 ## Roadmap
 
 - [x] Network, NSG, VM and budget as code
 - [x] Frappe Helpdesk in Docker on the VM (cloud-init)
-- [ ] Backups with a tested restore
+- [x] Backups with a tested restore
 - [ ] Azure Monitor alerts
