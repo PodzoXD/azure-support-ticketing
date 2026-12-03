@@ -47,7 +47,7 @@ az deployment group create \
 ```
 
 Preview changes first with `az deployment group what-if` (same parameters).
-Clean up: `az group delete --name rg-ticketing-dev --yes`
+Clean up: `az group delete --name rg-ticketing-dev --yes`. The backup resource group is kept on purpose
 
 
 ## Backup and restore
@@ -69,6 +69,21 @@ are stored in Azure Blob Storage, outside the VM and outside its resource group.
    write-only permissions (`acw`): the VM can add backups but cannot read, list
    or delete them. Access can be revoked by changing or deleting the policy,
    without rotating the account keys.
+
+The steps above are automated in `scripts/backup.sh`. Run it on the VM from the
+repository directory. It needs two environment variables: `ST` (storage account
+name) and `SAS` (a token from the `backup-write` stored access policy). Secrets
+are never stored in the repository.
+
+```bash
+export ST=<storage-account-name>
+export SAS='<sas-token>'
+sudo -E ./scripts/backup.sh
+```
+
+`sudo` is needed because the Docker Compose files live in a root-owned directory;
+`-E` passes `ST` and `SAS` through to the script. Each run uploads to a dated
+folder, for example `backups/20261203/`.
 
 **Restore**
 1. Separate stored access policy with read and list permissions (`rl`) and a short
